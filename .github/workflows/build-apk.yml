@@ -1,0 +1,57 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java (cho Gradle/Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Cài dependencies
+        run: npm install
+
+      - name: Build web app (Vite)
+        run: npm run build
+
+      - name: Đồng bộ vào dự án Android (Capacitor)
+        run: npx cap sync android
+
+      - name: Cấp quyền thực thi gradlew
+        run: chmod +x android/gradlew
+
+      - name: Build APK (debug - cài trực tiếp không cần ký)
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Tải APK lên artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: trom-trung-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Tạo bản phát hành (Release) kèm APK
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: "Trộm Trứng - Bản build #${{ github.run_number }}"
+          body: "APK được build tự động từ commit ${{ github.sha }}. Tải file .apk bên dưới về điện thoại để cài đặt."
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

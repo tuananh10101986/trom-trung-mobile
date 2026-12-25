@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Trộm Trứng</string>
+    <string name="title_activity_main">Trộm Trứng</string>
+    <string name="package_name">com.tuananh.tromtrung</string>
+    <string name="custom_url_scheme">com.tuananh.tromtrung</string>
+</resources>
