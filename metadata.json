@@ -1,6 +1,0 @@
-{
-  "name": "Steal an Egg",
-  "description": "A moonlit 2D stealth heist game where you sneak past patrolling hens, dodge lantern cones, and smuggle golden eggs back to your burrow.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
