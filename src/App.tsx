@@ -209,7 +209,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0B1120] text-[#F8FAFC] flex flex-col">
-      {/* Three-Zone Top Bar Contract */}
+      {/* Three-Zone Top Bar Contract — only shown on the title menu to save vertical space in-game on phones */}
+      {gameState === 'TITLE_MENU' && (
       <header className="border-b border-white/10 bg-[#0E1629]/90 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-8 px-6 py-4">
           <a
@@ -278,6 +279,7 @@ export default function App() {
           </div>
         </div>
       </header>
+      )}
 
       {/* TITLE MENU */}
       {gameState === 'TITLE_MENU' && (
@@ -374,7 +376,7 @@ export default function App() {
                 <div>
                   <span className="text-slate-400">Điều Khiển: </span>
                   <span className="font-medium text-slate-200">
-                    WASD / Mũi Tên · Shift Lén Lút · Space Lướt · F Choáng · Q Ném Đá
+                    WASD / Mũi Tên · Shift Lén Lút · Space Lướt · F Choáng · Q Ném Đá · (Điện thoại: dùng nút cảm ứng)
                   </span>
                 </div>
               </div>
@@ -538,6 +540,11 @@ export default function App() {
                 <span className="font-mono-tabular text-violet-300">B</span> để dịch chuyển tức thời
                 qua sân cùng quả trứng và thoát khỏi truy đuổi. Lại gần cổng để xem trước điểm đến.
               </div>
+              <div className="sm:col-span-2 border-t border-white/10 pt-4 text-sm leading-relaxed text-slate-300">
+                <strong className="text-white">Chơi trên điện thoại:</strong> Các phím trên dùng cho bàn
+                phím máy tính. Trên điện thoại, hãy dùng các nút cảm ứng hiện ngay bên dưới khu vực chơi
+                game (nút hướng để di chuyển, cùng các nút Lén lút, Lướt, Choáng, Đá dụ, Rút lui/Bỏ xuống).
+              </div>
             </div>
           </section>
         </main>
@@ -545,9 +552,9 @@ export default function App() {
 
       {/* ACTIVE GAMEPLAY / PAUSE / SUMMARY / GAME OVER */}
       {gameState !== 'TITLE_MENU' && (
-        <main className="mx-auto flex w-full max-w-[1080px] flex-1 flex-col justify-center px-4 py-4 sm:px-6">
+        <main className="mx-auto flex w-full max-w-[1080px] flex-1 flex-col justify-center px-2 py-1.5 sm:px-6 sm:py-4">
           {/* Unobtrusive Top Game HUD */}
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#131C2E] px-4 py-2.5">
+          <div className="mb-1.5 sm:mb-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-xl border border-white/10 bg-[#131C2E] px-3 py-1.5 sm:px-4 sm:py-2.5">
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span className="font-display font-semibold text-white">
                 Màn {currentLevel.id}: {currentLevel.name}
@@ -880,7 +887,7 @@ export default function App() {
           />
 
           {/* Clean single-line footer controls bar */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+          <div className="mt-1.5 sm:mt-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
             <span>
               {hud.statusHint ||
                 (saveData.chainDashMode

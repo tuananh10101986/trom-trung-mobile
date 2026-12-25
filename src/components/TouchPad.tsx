@@ -34,7 +34,7 @@ export const TouchPad: React.FC<TouchPadProps> = ({
   };
 
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#131C2E] px-4 py-3 lg:hidden">
+    <div className="mt-1.5 sm:mt-3 flex flex-wrap items-center justify-between gap-2 sm:gap-4 rounded-xl border border-white/10 bg-[#131C2E] px-3 py-2 sm:px-4 sm:py-3 lg:hidden touch-manipulation select-none">
       {/* Directional Pad */}
       <div className="grid grid-cols-3 gap-1.5">
         <div />
