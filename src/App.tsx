@@ -14,11 +14,9 @@ import {
 } from 'lucide-react';
 import { soundEngine } from './audio/soundEngine';
 import {
-  DASH_CHARGE_RECHARGE,
   GameActionsRef,
   GameCanvas,
   MAX_DASH_CHARGES,
-  SINGLE_DASH_COOLDOWN,
   STUN_COOLDOWN,
 } from './components/GameCanvas';
 import { TouchPad } from './components/TouchPad';
@@ -26,8 +24,6 @@ import { LEVELS } from './data/levels';
 import { getDefaultSaveData, loadSaveData, persistSaveData } from './storage/saveData';
 import { GameState, HudSnapshot, SaveData } from './types/game';
 
-const HERO_ART_URL = '/src/assets/images/title_fox_egg_heist_1797333797396.jpg';
-const EGG_EMBLEM_URL = '/src/assets/images/golden_egg_emblem_1797333798936.jpg';
 
 const INITIAL_HUD: HudSnapshot = {
   bankedEggs: 0,
@@ -56,8 +52,6 @@ export default function App() {
   const [currentLevelId, setCurrentLevelId] = useState<number>(1);
   const [resetToken, setResetToken] = useState<number>(0);
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
-  const [heroImgFailed, setHeroImgFailed] = useState(true);
-  const [emblemImgFailed, setEmblemImgFailed] = useState(true);
   const [roundResult, setRoundResult] = useState<{
     score: number;
     time: number;
@@ -281,147 +275,39 @@ export default function App() {
       </header>
       )}
 
-      {/* TITLE MENU */}
+      {/* TITLE MENU — minimal: logo, one big Start button, then level grid. No marketing copy. */}
       {gameState === 'TITLE_MENU' && (
-        <main id="top" className="mx-auto w-full max-w-[1200px] flex-1 px-6 py-10 space-y-16">
-          {/* Split Hero Section */}
-          <section className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400">
-                <span>Phi Vụ Sân Trại Đêm Trăng</span>
-                <span aria-hidden="true">·</span>
-                <span>5 Chuồng Gà Được Thiết Kế Riêng</span>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono-tabular">
-                  {totalStarsEarned}/{LEVELS.length * 3} Sao Đạt Được
-                </span>
-              </div>
-
-              <h1 className="font-display text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl text-balance">
-                Lẻn qua đàn gà mái và tẩu tán trứng vàng về nhà.
-              </h1>
-
-              <p className="text-base leading-relaxed text-slate-300 max-w-xl">
-                Rón rén qua những sân trại dưới ánh trăng, nấp vào đống rơm khi đèn lồng quét qua,
-                ném đá để dụ ngỗng canh gác rời vị trí, và mang từng quả trứng quý giá về
-                hang thoát hiểm của bạn.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <button
-                  type="button"
-                  onClick={() => startLevel(highestUnlockedId)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-6 py-3 text-sm font-semibold text-slate-950 hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Play className="h-4 w-4 fill-current" />
-                  {highestUnlockedId > 1
-                    ? `Tiếp Tục Màn ${highestUnlockedId}`
-                    : 'Bắt Đầu'}
-                </button>
-                <a
-                  href="#guide"
-                  className="inline-flex items-center rounded-lg border border-white/15 px-5 py-3 text-sm font-medium text-slate-200 hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
-                >
-                  Cách Chơi
-                </a>
-                {saveData.totalEggsStolen > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleResetProgress}
-                    className="text-xs font-medium text-slate-400 hover:text-slate-200 underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    Đặt Lại Tiến Trình
-                  </button>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-6 border-t border-white/10 pt-5 text-sm text-slate-300">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-slate-400">Chế Độ Lướt:</span>
-                  <div
-                    role="group"
-                    aria-label="Chế độ lướt"
-                    className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#131C2E] p-1"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleSetChainDashMode(true)}
-                      className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        saveData.chainDashMode
-                          ? 'bg-amber-500 text-slate-950'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      Lướt Liên Hoàn
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSetChainDashMode(false)}
-                      className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        !saveData.chainDashMode
-                          ? 'bg-amber-500 text-slate-950'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      Lướt Đơn
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <span className="text-slate-400">Tổng Trứng Đã Cất: </span>
-                  <span className="font-mono-tabular font-semibold text-amber-300">
-                    {saveData.totalEggsStolen}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Điều Khiển: </span>
-                  <span className="font-medium text-slate-200">
-                    WASD / Mũi Tên · Shift Lén Lút · Space Lướt · F Choáng · Q Ném Đá · (Điện thoại: dùng nút cảm ứng)
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6">
-              <div className="relative h-full min-h-[280px] overflow-hidden rounded-xl border border-white/10 bg-[#151F33]">
-                {!heroImgFailed ? (
-                  <img
-                    src={HERO_ART_URL}
-                    alt="Cáo trộm đang lẻn tới gần quả trứng vàng phát sáng trong chuồng gỗ dưới ánh trăng"
-                    referrerPolicy="no-referrer"
-                    onError={() => setHeroImgFailed(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#1B2A47] to-[#0E1525] p-8 text-center">
-                    <span className="font-display text-2xl font-bold text-amber-300">
-                      Trộm Trứng
-                    </span>
-                    <span className="mt-2 text-sm text-slate-400">
-                      Phi Vụ Lén Lút Đêm Trăng
-                    </span>
-                  </div>
-                )}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B1120]/85 via-transparent to-transparent" />
-                <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between text-xs text-slate-200">
-                  <span>Mục tiêu: Trứng Vàng & Trứng Vương Miện</span>
-                  <span className="font-mono-tabular text-amber-300">Không Báo Động = 3 Sao</span>
-                </div>
-              </div>
-            </div>
+        <main id="top" className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center px-6 py-8 space-y-8">
+          <section className="flex w-full flex-col items-center space-y-4 text-center">
+            <span className="font-display text-3xl font-bold tracking-tight text-amber-300 sm:text-4xl">
+              Trộm Trứng
+            </span>
+            <span className="font-mono-tabular text-xs text-slate-400">
+              {totalStarsEarned}/{LEVELS.length * 3} Sao Đạt Được
+            </span>
+            <button
+              type="button"
+              onClick={() => startLevel(highestUnlockedId)}
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-10 py-4 text-lg font-bold text-slate-950 hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-lg shadow-amber-500/20"
+            >
+              <Play className="h-5 w-5 fill-current" />
+              {highestUnlockedId > 1
+                ? `Tiếp Tục Màn ${highestUnlockedId}`
+                : 'Bắt Đầu'}
+            </button>
+            {saveData.totalEggsStolen > 0 && (
+              <button
+                type="button"
+                onClick={handleResetProgress}
+                className="text-xs font-medium text-slate-500 hover:text-slate-300 underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Đặt Lại Tiến Trình
+              </button>
+            )}
           </section>
 
           {/* Level Select Section */}
-          <section id="levels" className="space-y-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-white/10 pb-3">
-              <h2 className="font-display text-2xl font-semibold text-white">
-                Mục Tiêu Sân Trại
-              </h2>
-              <span className="text-sm text-slate-400">
-                Chọn một chuồng đã mở khoá để bắt đầu phi vụ
-              </span>
-            </div>
-
+          <section id="levels" className="w-full space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {LEVELS.map((lvl) => {
                 const prog = saveData.levels[lvl.id];
@@ -481,78 +367,12 @@ export default function App() {
               })}
             </div>
           </section>
-
-          {/* Field Guide Section */}
-          <section id="guide" className="grid grid-cols-1 gap-8 border-t border-white/10 pt-10 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-4">
-              <div className="aspect-square max-w-[300px] overflow-hidden rounded-xl border border-white/10 bg-[#131C2E]">
-                {!emblemImgFailed ? (
-                  <img
-                    src={EGG_EMBLEM_URL}
-                    alt="Gleaming golden egg in a wooden straw crate"
-                    referrerPolicy="no-referrer"
-                    onError={() => setEmblemImgFailed(true)}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-500/20 to-slate-900 text-amber-300 font-display text-xl">
-                    Trứng Vàng
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="lg:col-span-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
-              <div className="space-y-2">
-                <h3 className="text-base font-semibold text-white">1. Lấy & Cất Giấu</h3>
-                <p className="text-sm leading-relaxed text-slate-300">
-                  Đi qua một quả trứng để mang nó. Trứng làm bạn chạy chậm lại một chút, vì vậy
-                  hãy mang từng quả về Hang Thoát Hiểm an toàn trước khi quay lại lấy thêm.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-base font-semibold text-white">2. Trốn Trong Đống Rơm</h3>
-                <p className="text-sm leading-relaxed text-slate-300">
-                  Đứng yên hoặc giữ <span className="font-mono-tabular text-amber-300">Shift</span> trong
-                  đống rơm vàng để biến mất khỏi tầm nhìn tuần tra và đèn lồng quét sáng.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-base font-semibold text-white">3. Rón Rén Qua Chó Canh</h3>
-                <p className="text-sm leading-relaxed text-slate-300">
-                  Chó canh đang ngáy sẽ nghe tiếng bước chân trong vòng tròn nét đứt quanh chúng. Giữ{' '}
-                  <span className="font-mono-tabular text-amber-300">Shift</span> để lén lút đi
-                  ngang qua ngay trước mũi chúng.
-                </p>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-base font-semibold text-white">4. Lướt Liên Hoàn, Làm Choáng & Mồi Nhử</h3>
-                <p className="text-sm leading-relaxed text-slate-300">
-                  Nhấn hoặc giữ <span className="font-mono-tabular text-amber-300">Space</span> để
-                  lướt liên hoàn tối đa 3 lần liên tiếp. Bấm{' '}
-                  <span className="font-mono-tabular text-sky-300">F</span> để làm choáng lính canh
-                  ở cự ly gần hoặc <span className="font-mono-tabular text-amber-300">Q</span> để ném đá.
-                </p>
-              </div>
-              <div className="sm:col-span-2 border-t border-white/10 pt-4 text-sm leading-relaxed text-slate-300">
-                <strong className="text-white">Cổng Dịch Chuyển:</strong> Bước hoặc lướt vào vòng tròn phát sáng{' '}
-                <span className="font-mono-tabular text-cyan-300">A</span> /{' '}
-                <span className="font-mono-tabular text-violet-300">B</span> để dịch chuyển tức thời
-                qua sân cùng quả trứng và thoát khỏi truy đuổi. Lại gần cổng để xem trước điểm đến.
-              </div>
-              <div className="sm:col-span-2 border-t border-white/10 pt-4 text-sm leading-relaxed text-slate-300">
-                <strong className="text-white">Chơi trên điện thoại:</strong> Các phím trên dùng cho bàn
-                phím máy tính. Trên điện thoại, hãy dùng các nút cảm ứng hiện ngay bên dưới khu vực chơi
-                game (nút hướng để di chuyển, cùng các nút Lén lút, Lướt, Choáng, Đá dụ, Rút lui/Bỏ xuống).
-              </div>
-            </div>
-          </section>
         </main>
       )}
 
       {/* ACTIVE GAMEPLAY / PAUSE / SUMMARY / GAME OVER */}
       {gameState !== 'TITLE_MENU' && (
-        <main className="mx-auto flex w-full max-w-[1080px] flex-1 flex-col justify-center px-2 py-1.5 sm:px-6 sm:py-4">
+        <main className="fixed inset-0 z-10 flex flex-col bg-[#0B1120] p-1 lg:static lg:mx-auto lg:w-full lg:max-w-[1080px] lg:flex-1 lg:justify-center lg:p-2">
           {/* Unobtrusive Top Game HUD */}
           <div className="mb-1.5 sm:mb-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-xl border border-white/10 bg-[#131C2E] px-3 py-1.5 sm:px-4 sm:py-2.5">
             <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -633,7 +453,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => actionsRef.current?.triggerExtractOrDrop()}
-                  className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="hidden lg:inline-flex rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Rút Lui Ngay (E)
                 </button>
@@ -641,7 +461,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleSetChainDashMode(!saveData.chainDashMode)}
-                className={`hidden md:inline-flex rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`hidden lg:inline-flex rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   saveData.chainDashMode
                     ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
                     : 'border-white/10 bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -654,7 +474,7 @@ export default function App() {
                 type="button"
                 onClick={() => actionsRef.current?.triggerStun()}
                 disabled={hud.stunCooldownRatio > 0 || gameState !== 'PLAYING'}
-                className="hidden sm:inline-flex rounded-lg border border-sky-400/30 bg-sky-500/20 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/30 disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
+                className="hidden lg:inline-flex rounded-lg border border-sky-400/30 bg-sky-500/20 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/30 disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {hud.stunCooldownRatio > 0
                   ? `Choáng (${(hud.stunCooldownRatio * STUN_COOLDOWN).toFixed(1)}s)`
@@ -664,7 +484,7 @@ export default function App() {
                 type="button"
                 onClick={() => actionsRef.current?.triggerDecoy()}
                 disabled={hud.decoysLeft <= 0 || gameState !== 'PLAYING'}
-                className="hidden sm:inline-flex rounded-lg border border-white/10 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
+                className="hidden lg:inline-flex rounded-lg border border-white/10 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-40 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Đá dụ ({hud.decoysLeft})
               </button>
@@ -687,8 +507,8 @@ export default function App() {
             </div>
           </div>
 
-          {/* Canvas Arena Wrapper */}
-          <div className="relative">
+          {/* Canvas Arena Wrapper — fills all remaining screen space */}
+          <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
             <GameCanvas
               level={currentLevel}
               gameState={gameState}
@@ -709,33 +529,6 @@ export default function App() {
                   <p className="text-sm text-slate-300">
                     Nghỉ lấy hơi trong bóng tối trước khi tiếp tục nước đi tiếp theo.
                   </p>
-                  <div className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0E1629] px-3.5 py-2.5 text-sm">
-                    <span className="text-slate-300">Chế Độ Lướt</span>
-                    <div className="inline-flex items-center gap-1 rounded-md bg-slate-900 p-0.5">
-                      <button
-                        type="button"
-                        onClick={() => handleSetChainDashMode(true)}
-                        className={`rounded px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                          saveData.chainDashMode
-                            ? 'bg-amber-500 text-slate-950'
-                            : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        Liên Hoàn
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleSetChainDashMode(false)}
-                        className={`rounded px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                          !saveData.chainDashMode
-                            ? 'bg-amber-500 text-slate-950'
-                            : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        Đơn
-                      </button>
-                    </div>
-                  </div>
                   <div className="flex flex-col gap-2.5">
                     <button
                       type="button"
@@ -875,87 +668,12 @@ export default function App() {
             )}
           </div>
 
-          {/* Touch Controls on mobile/tablet */}
+          {/* Touch controls: drag anywhere to move, tap the floating button to extract/drop */}
           <TouchPad
             actionsRef={actionsRef}
-            decoysLeft={hud.decoysLeft}
-            dashCharges={hud.dashCharges}
-            maxDashCharges={hud.maxDashCharges}
-            stunCooldownRatio={hud.stunCooldownRatio}
             canExtract={hud.atBurrow && hud.bankedEggs >= hud.requiredEggs}
             isCarrying={Boolean(hud.carryingEgg)}
           />
-
-          {/* Clean single-line footer controls bar */}
-          <div className="mt-1.5 sm:mt-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-            <span>
-              {hud.statusHint ||
-                (saveData.chainDashMode
-                  ? 'Di chuyển: WASD / Mũi tên · Lén: Shift · Lướt Liên Hoàn: Nhấn/Giữ Space · Choáng: F · Mồi nhử: Q · Rút lui/Bỏ xuống: E'
-                  : 'Di chuyển: WASD / Mũi tên · Lén: Shift · Lướt: Space · Choáng: F · Mồi nhử: Q · Rút lui/Bỏ xuống: E')}
-            </span>
-            <div className="flex flex-wrap items-center gap-3 font-mono-tabular">
-              {hud.stunnedCount > 0 && (
-                <>
-                  <span className="text-sky-300">
-                    Đang choáng: <strong>{hud.stunnedCount}</strong>
-                  </span>
-                  <span aria-hidden="true" className="text-slate-600">·</span>
-                </>
-              )}
-              <span>
-                Choáng:{' '}
-                <strong className={hud.stunCooldownRatio === 0 ? 'text-sky-300' : 'text-slate-300'}>
-                  {hud.stunCooldownRatio === 0
-                    ? 'Sẵn sàng'
-                    : `${(hud.stunCooldownRatio * STUN_COOLDOWN).toFixed(1)}s`}
-                </strong>
-              </span>
-              <span aria-hidden="true" className="text-slate-600">·</span>
-              {saveData.chainDashMode ? (
-                <span className="inline-flex items-center gap-1.5">
-                  Lướt:
-                  <span
-                    className="inline-flex items-center gap-1"
-                    aria-label={`${hud.dashCharges} trên ${hud.maxDashCharges} lượt lướt`}
-                  >
-                    {Array.from({ length: hud.maxDashCharges }).map((_, idx) => (
-                      <span
-                        key={idx}
-                        className={`h-2 w-4 rounded-xs transition-colors ${
-                          idx < hud.dashCharges
-                            ? hud.dashCombo >= 2
-                              ? 'bg-yellow-300'
-                              : 'bg-amber-400'
-                            : 'bg-slate-700'
-                        }`}
-                      />
-                    ))}
-                  </span>
-                  <strong className={hud.dashCharges > 0 ? 'text-amber-300' : 'text-slate-300'}>
-                    {hud.dashCharges}/{hud.maxDashCharges}
-                  </strong>
-                  {hud.dashCombo >= 2 && (
-                    <strong className="text-yellow-300">x{hud.dashCombo}</strong>
-                  )}
-                  {hud.dashCharges < hud.maxDashCharges && (
-                    <span className="text-slate-400">
-                      ({(hud.dashRechargeRatio * DASH_CHARGE_RECHARGE).toFixed(1)}s)
-                    </span>
-                  )}
-                </span>
-              ) : (
-                <span>
-                  Lướt:{' '}
-                  <strong className={hud.dashCharges > 0 ? 'text-emerald-400' : 'text-slate-300'}>
-                    {hud.dashCharges > 0
-                      ? 'Sẵn sàng'
-                      : `${(hud.dashRechargeRatio * SINGLE_DASH_COOLDOWN).toFixed(1)}s`}
-                  </strong>
-                </span>
-              )}
-            </div>
-          </div>
         </main>
       )}
     </div>

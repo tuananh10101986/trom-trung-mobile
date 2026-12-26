@@ -1,141 +1,113 @@
-import React, { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
+import React, { useRef, useState } from 'react';
 import { GameActionsRef } from './GameCanvas';
 
 interface TouchPadProps {
   actionsRef: React.MutableRefObject<GameActionsRef | null>;
-  decoysLeft: number;
-  dashCharges: number;
-  maxDashCharges: number;
-  stunCooldownRatio: number;
   canExtract: boolean;
   isCarrying: boolean;
 }
 
-export const TouchPad: React.FC<TouchPadProps> = ({
-  actionsRef,
-  decoysLeft,
-  dashCharges,
-  maxDashCharges,
-  stunCooldownRatio,
-  canExtract,
-  isCarrying,
-}) => {
-  const [sneakActive, setSneakActive] = useState(false);
+const MAX_RADIUS = 56; // px — how far the stick can be dragged from its origin
+const DEADZONE = 10; // px — ignore tiny jitters near the center
+const SNEAK_RATIO = 0.55; // dragging less than this fraction of MAX_RADIUS = sneak (slow, quiet)
 
-  const setDir = (dx: number, dy: number) => {
-    actionsRef.current?.setTouchMove(dx, dy);
+/**
+ * Full-area virtual joystick: touch down anywhere to plant the stick, drag to move.
+ * A small drag = sneaking (slow + quiet), a full drag = running — this keeps the
+ * sneak mechanic alive without a dedicated button. Only one extra control remains:
+ * the Extract/Drop button, since the player needs that to actually finish a level.
+ */
+export const TouchPad: React.FC<TouchPadProps> = ({ actionsRef, canExtract, isCarrying }) => {
+  const [stick, setStick] = useState<{ localX: number; localY: number; knobX: number; knobY: number } | null>(
+    null
+  );
+  const originRef = useRef<{ clientX: number; clientY: number } | null>(null);
+  const pointerIdRef = useRef<number | null>(null);
+
+  const resetStick = () => {
+    pointerIdRef.current = null;
+    originRef.current = null;
+    setStick(null);
+    actionsRef.current?.setTouchMove(0, 0);
+    actionsRef.current?.setTouchSneak(false);
   };
 
-  const toggleSneak = () => {
-    const next = !sneakActive;
-    setSneakActive(next);
-    actionsRef.current?.setTouchSneak(next);
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pointerIdRef.current !== null) return;
+    pointerIdRef.current = e.pointerId;
+    const rect = e.currentTarget.getBoundingClientRect();
+    originRef.current = { clientX: e.clientX, clientY: e.clientY };
+    setStick({
+      localX: e.clientX - rect.left,
+      localY: e.clientY - rect.top,
+      knobX: 0,
+      knobY: 0,
+    });
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pointerIdRef.current !== e.pointerId || !originRef.current) return;
+    const origin = originRef.current;
+    let dx = e.clientX - origin.clientX;
+    let dy = e.clientY - origin.clientY;
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(dist, MAX_RADIUS);
+    if (dist > 0.001) {
+      dx = (dx / dist) * clamped;
+      dy = (dy / dist) * clamped;
+    }
+    setStick((prev) => (prev ? { ...prev, knobX: dx, knobY: dy } : prev));
+
+    if (dist < DEADZONE) {
+      actionsRef.current?.setTouchMove(0, 0);
+      actionsRef.current?.setTouchSneak(false);
+      return;
+    }
+    actionsRef.current?.setTouchMove(dx / MAX_RADIUS, dy / MAX_RADIUS);
+    actionsRef.current?.setTouchSneak(dist < MAX_RADIUS * SNEAK_RATIO);
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pointerIdRef.current !== e.pointerId) return;
+    resetStick();
   };
 
   return (
-    <div className="mt-1.5 sm:mt-3 flex flex-wrap items-center justify-between gap-2 sm:gap-4 rounded-xl border border-white/10 bg-[#131C2E] px-3 py-2 sm:px-4 sm:py-3 lg:hidden touch-manipulation select-none">
-      {/* Directional Pad */}
-      <div className="grid grid-cols-3 gap-1.5">
-        <div />
-        <button
-          type="button"
-          aria-label="Di chuyển lên"
-          onPointerDown={() => setDir(0, -1)}
-          onPointerUp={() => setDir(0, 0)}
-          onPointerLeave={() => setDir(0, 0)}
-          className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-800 text-slate-100 active:bg-amber-500 active:text-slate-950"
-        >
-          <ArrowUp className="h-5 w-5" />
-        </button>
-        <div />
-        <button
-          type="button"
-          aria-label="Di chuyển trái"
-          onPointerDown={() => setDir(-1, 0)}
-          onPointerUp={() => setDir(0, 0)}
-          onPointerLeave={() => setDir(0, 0)}
-          className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-800 text-slate-100 active:bg-amber-500 active:text-slate-950"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Di chuyển xuống"
-          onPointerDown={() => setDir(0, 1)}
-          onPointerUp={() => setDir(0, 0)}
-          onPointerLeave={() => setDir(0, 0)}
-          className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-800 text-slate-100 active:bg-amber-500 active:text-slate-950"
-        >
-          <ArrowDown className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Di chuyển phải"
-          onPointerDown={() => setDir(1, 0)}
-          onPointerUp={() => setDir(0, 0)}
-          onPointerLeave={() => setDir(0, 0)}
-          className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-800 text-slate-100 active:bg-amber-500 active:text-slate-950"
-        >
-          <ArrowRight className="h-5 w-5" />
-        </button>
-      </div>
-
-      {/* Action Buttons */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={toggleSneak}
-          className={`min-h-[44px] rounded-lg px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-            sneakActive
-              ? 'bg-emerald-500 text-slate-950'
-              : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
-          }`}
-        >
-          {sneakActive ? 'Đang lén' : 'Lén lút'}
-        </button>
-        <button
-          type="button"
-          disabled={dashCharges <= 0}
-          onPointerDown={() => {
-            if (maxDashCharges > 1) {
-              actionsRef.current?.setTouchDashHold(true);
-            }
-            actionsRef.current?.triggerDash();
-          }}
-          onPointerUp={() => actionsRef.current?.setTouchDashHold(false)}
-          onPointerLeave={() => actionsRef.current?.setTouchDashHold(false)}
-          onPointerCancel={() => actionsRef.current?.setTouchDashHold(false)}
-          className="min-h-[44px] rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 active:bg-amber-400 disabled:opacity-40 whitespace-nowrap shrink-0"
-        >
-          {maxDashCharges > 1 ? `Lướt (${dashCharges}/${maxDashCharges})` : 'Lướt'}
-        </button>
-        <button
-          type="button"
-          disabled={stunCooldownRatio > 0}
-          onClick={() => actionsRef.current?.triggerStun()}
-          className="min-h-[44px] rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 disabled:opacity-40 whitespace-nowrap shrink-0"
-        >
-          Choáng
-        </button>
-        <button
-          type="button"
-          disabled={decoysLeft <= 0}
-          onClick={() => actionsRef.current?.triggerDecoy()}
-          className="min-h-[44px] rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-100 disabled:opacity-40 whitespace-nowrap shrink-0"
-        >
-          Đá dụ ({decoysLeft})
-        </button>
-        {(canExtract || isCarrying) && (
-          <button
-            type="button"
-            onClick={() => actionsRef.current?.triggerExtractOrDrop()}
-            className="min-h-[44px] rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 whitespace-nowrap shrink-0"
+    <>
+      {/* Drag anywhere in this layer to move. Short drag = sneak, long drag = run. */}
+      <div
+        className="absolute inset-0 z-10 touch-none select-none lg:hidden"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
+      >
+        {stick && (
+          <div
+            className="pointer-events-none absolute"
+            style={{ left: stick.localX, top: stick.localY }}
           >
-            {canExtract ? 'Rút lui' : 'Bỏ xuống'}
-          </button>
+            <div className="h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/20 bg-white/5" />
+            <div
+              className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full border border-amber-200/70 bg-amber-400/70"
+              style={{ transform: `translate(calc(-50% + ${stick.knobX}px), calc(-50% + ${stick.knobY}px))` }}
+            />
+          </div>
         )}
       </div>
-    </div>
+
+      {(canExtract || isCarrying) && (
+        <button
+          type="button"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            actionsRef.current?.triggerExtractOrDrop();
+          }}
+          className="absolute bottom-5 right-5 z-20 min-h-[56px] min-w-[104px] rounded-full bg-emerald-500 px-5 text-sm font-bold text-slate-950 shadow-xl shadow-black/30 active:bg-emerald-400 touch-manipulation lg:hidden"
+        >
+          {canExtract ? 'Rút Lui' : 'Bỏ Xuống'}
+        </button>
+      )}
+    </>
   );
 };

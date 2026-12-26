@@ -1990,12 +1990,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       ref={canvasRef}
       width={ARENA_WIDTH}
       height={ARENA_HEIGHT}
-      className="block mx-auto w-full max-w-full rounded-xl border border-white/10 shadow-2xl bg-[#15251E] select-none touch-none"
-      style={{
-        aspectRatio: `${ARENA_WIDTH} / ${ARENA_HEIGHT}`,
-        maxHeight: 'min(48dvh, 520px)',
-        height: 'auto',
-      }}
+      className="block h-full w-full object-contain rounded-xl border border-white/10 shadow-2xl bg-[#15251E] select-none touch-none"
     />
   );
 };
